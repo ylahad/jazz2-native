@@ -57,9 +57,6 @@ elseif(APPLE)
 	set(CPACK_DMG_VOLUME_NAME ${NCINE_APP_NAME})
 	set(FRAMEWORKS_INSTALL_DESTINATION "../Frameworks")
 
-	configure_file("${NCINE_SOURCE_DIR}/Info.plist.in" "${CMAKE_BINARY_DIR}/Info.plist" @ONLY)
-	set(CPACK_BUNDLE_PLIST "${CMAKE_BINARY_DIR}/Info.plist")
-
 	# A native bundle puts the real executable into "Contents/MacOS", which code signing with the hardened runtime
 	# and notarization require. The game finds "Contents/Resources/Content" relative to the executable (see
 	# ContentResolver::InitializePaths()). With the option off, the old layout is kept: the executable lives in
@@ -76,6 +73,10 @@ elseif(APPLE)
 		install(FILES "${CMAKE_BINARY_DIR}/bundle_executable" DESTINATION "../MacOS/" RENAME ${CPACK_BUNDLE_NAME}
 			PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 	endif()
+
+	# After NCINE_MACOS_BUNDLE_EXECUTABLE is known, the plist names it as CFBundleExecutable
+	configure_file("${NCINE_SOURCE_DIR}/Info.plist.in" "${CMAKE_BINARY_DIR}/Info.plist" @ONLY)
+	set(CPACK_BUNDLE_PLIST "${CMAKE_BINARY_DIR}/Info.plist")
 
 	# Licence texts travel inside the bundle, the GPL requires the licence to accompany the program
 	install(FILES "${NCINE_ROOT}/LICENSE" DESTINATION "." RENAME "LICENSE.txt")

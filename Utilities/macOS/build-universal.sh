@@ -96,8 +96,14 @@ while IFS= read -r -d '' x86File; do
 done < <(find "$X86_APP" -type f -print0)
 
 echo "    $merged Mach-O files merged"
-EXE="$UNI_APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$UNI_APP/Contents/Info.plist")"
-echo "    Executable: $(lipo -archs "$EXE")"
+EXE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$UNI_APP/Contents/Info.plist" 2>/dev/null || true)"
+EXE="$UNI_APP/Contents/MacOS/$EXE_NAME"
+if [[ -z "$EXE_NAME" || ! -f "$EXE" ]]; then
+	echo "CFBundleExecutable \"$EXE_NAME\" doesn't name a file in Contents/MacOS:" >&2
+	ls -la "$UNI_APP/Contents/MacOS" >&2
+	exit 1
+fi
+echo "    Executable: $EXE_NAME ($(lipo -archs "$EXE"))"
 
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
 	"$SCRIPT_DIR/sign-and-notarize.sh" app "$UNI_APP"
