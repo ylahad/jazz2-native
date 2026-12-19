@@ -2652,3 +2652,13 @@ if(WITH_MULTIPLAYER)
 else()
 	message(STATUS "Building the game without multiplayer support")
 endif()
+
+# Native macOS dialogs (folder picker for importing the original game files, relaunch), used with every window and
+# rendering backend. The only Objective-C++ outside the Metal backend, compiled with ARC.
+if(APPLE AND NOT IOS AND NCINE_BUILD_GAME)
+	list(APPEND HEADERS ${NCINE_SOURCE_DIR}/nCine/Backends/MacOS/MacOSDialogs.h)
+	list(APPEND SOURCES ${NCINE_SOURCE_DIR}/nCine/Backends/MacOS/MacOSDialogs.mm)
+	set_source_files_properties("${NCINE_SOURCE_DIR}/nCine/Backends/MacOS/MacOSDialogs.mm"
+		PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+	target_link_libraries(${NCINE_APP} PRIVATE "-framework AppKit")
+endif()

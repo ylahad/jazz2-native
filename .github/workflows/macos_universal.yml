@@ -1,0 +1,88 @@
+name: 'MacOS Universal'
+
+# Builds the universal (arm64 + x86_64) app bundle and DMG with Utilities/macOS/build-universal.sh. Signing and
+# notarization run only when the repository has these secrets configured:
+#   MACOS_CERTIFICATE_P12       base64 of the "Developer ID Application" certificate exported as .p12
+#   MACOS_CERTIFICATE_PASSWORD  password of that .p12
+#   MACOS_SIGN_IDENTITY         e.g. "Developer ID Application: Name (TEAMID)"
+#   MACOS_NOTARY_APPLE_ID, MACOS_NOTARY_TEAM_ID, MACOS_NOTARY_PASSWORD (app-specific password)
+
+on:
+  push:
+    branches:
+      - 'master'
+      - 'macos-edition'
+  pull_request:
+    types: [ opened, synchronize ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  Build:
+    runs-on: 'macos-latest'
+
+    steps:
+    - name: 'Checkout Repository'
+      uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+
+    - name: 'Import Signing Certificate'
+      if: ${{ env.HAS_CERT == 'true' }}
+      env:
+        HAS_CERT: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
+        P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      run: |
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        keychainPassword="$(uuidgen)"
+        echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+        security create-keychain -p "$keychainPassword" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$keychainPassword" "$keychain"
+        security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+        security set-key-partition-list -S apple-tool:,apple: -k "$keychainPassword" "$keychain"
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        rm -f "$RUNNER_TEMP/cert.p12"
+
+    - name: 'Store Notarization Credentials'
+      if: ${{ env.HAS_NOTARY == 'true' }}
+      env:
+        HAS_NOTARY: ${{ secrets.MACOS_NOTARY_PASSWORD != '' }}
+        APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+        TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+        NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+      run: |
+        xcrun notarytool store-credentials jazz2-notary --apple-id "$APPLE_ID" --team-id "$TEAM_ID" --password "$NOTARY_PASSWORD"
+        echo "NOTARY_PROFILE=jazz2-notary" >> "$GITHUB_ENV"
+
+    - name: 'Build Universal DMG'
+      env:
+        SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      run: |
+        rm -f ./Content/Translations/*.po
+        ./Utilities/macOS/build-universal.sh ./_macos
+
+    - name: 'Verify Bundle'
+      run: |
+        app="$(ls -d ./_macos/universal/*.app)"
+        exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+        lipo -archs "$exe" | grep -q 'x86_64' && lipo -archs "$exe" | grep -q 'arm64'
+        test -d "$app/Contents/Resources/Content"
+        test -f "$app/Contents/Resources/LICENSE.txt"
+        /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist"
+        /usr/libexec/PlistBuddy -c 'Print :NSLocalNetworkUsageDescription' "$app/Contents/Info.plist"
+        otool -l "$exe" | grep -A4 'LC_BUILD_VERSION' | grep minos
+        # Starts headless and quits right away, proving the executable loads its frameworks from the bundle
+        "$exe" --version
+
+    - name: 'Upload Package'
+      uses: actions/upload-artifact@v7
+      with:
+        name: Jazz2_MacOS_Universal
+        path: |
+          ./_macos/Jazz2-macOS-universal.dmg
+          ./LICENSE

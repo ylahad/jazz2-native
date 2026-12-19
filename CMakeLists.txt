@@ -24,6 +24,13 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 	set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "Debug" "Release")
 endif()
 
+# Oldest macOS the build runs on. It has to be set before project(), otherwise the compiler targets the SDK of
+# the build machine and the app refuses to start on older systems. macOS 11 is the first release on Apple Silicon,
+# so one value covers both architectures of a universal binary. Override with -DCMAKE_OSX_DEPLOYMENT_TARGET=...
+if(CMAKE_HOST_APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
+	set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+endif()
+
 # Project metadata
 set(NCINE_ROOT ${CMAKE_SOURCE_DIR})
 set(NCINE_SOURCE_DIR "${NCINE_ROOT}/Sources")
@@ -79,7 +86,7 @@ endif()
 include(ncine_options)
 include(ncine_get_version)
 
-if(NCINE_PREFERRED_RHI STREQUAL "Metal" OR IOS)	# iOS also for the scene delegate (IosSceneDelegate.mm)
+if(NCINE_PREFERRED_RHI STREQUAL "Metal" OR APPLE)	# iOS for the scene delegate (IosSceneDelegate.mm), macOS for MacOSDialogs.mm
 	# For the Metal backend's one Objective-C++ file (the CAMetalLayer bridge). Enabled before any dependency
 	# subdirectory is added, and together with OBJC: enabling only OBJCXX later would claim SDL2's `.m` files as
 	# Objective-C++ in a directory that never loaded the language ("CMAKE_OBJCXX_COMPILE_OBJECT not set").

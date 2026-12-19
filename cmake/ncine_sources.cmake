@@ -564,6 +564,7 @@ list(APPEND SOURCES
 	${NCINE_SOURCE_DIR}/Jazz2/UI/Menu/TextInputBuffer.cpp
 	${NCINE_SOURCE_DIR}/Jazz2/UI/Menu/WidgetSection.cpp
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/AtomicFile.cpp
+	${NCINE_SOURCE_DIR}/Jazz2/Utils/GameDataImporter.cpp
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/JsonFile.cpp
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/ZipArchive.cpp
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/ZipFormat.cpp

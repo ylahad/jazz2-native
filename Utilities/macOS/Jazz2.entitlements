@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+	Entitlements for the hardened runtime of the notarized macOS build.
+
+	Intentionally empty: the game generates no code at run time (AngelScript uses precompiled calling stubs, Metal
+	shaders are compiled by the system), and every bundled framework is signed with the same identity, so neither
+	`com.apple.security.cs.allow-jit` nor `com.apple.security.cs.disable-library-validation` is needed.
+
+	The App Sandbox is not enabled. It isn't required for notarization, and it would move the game's files into a
+	container and need a security-scoped bookmark for the imported game folder. If the App Store is ever targeted,
+	add `com.apple.security.app-sandbox`, `com.apple.security.network.client`, `com.apple.security.network.server`
+	and `com.apple.security.files.user-selected.read-only`.
+-->
+<plist version="1.0">
+<dict/>
+</plist>

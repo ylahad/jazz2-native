@@ -60,10 +60,28 @@ elseif(APPLE)
 	configure_file("${NCINE_SOURCE_DIR}/Info.plist.in" "${CMAKE_BINARY_DIR}/Info.plist" @ONLY)
 	set(CPACK_BUNDLE_PLIST "${CMAKE_BINARY_DIR}/Info.plist")
 
-	file(RELATIVE_PATH RELPATH_TO_BIN "${CMAKE_INSTALL_PREFIX}/MacOS" "${CMAKE_INSTALL_PREFIX}/Resources")
-	file(WRITE ${CMAKE_BINARY_DIR}/bundle_executable "#!/usr/bin/env sh\ncd \"$(dirname \"$0\")\" \ncd ${RELPATH_TO_BIN} && ./${CPACK_EXECUTABLE_NAME} \"$@\"")
-	install(FILES "${CMAKE_BINARY_DIR}/bundle_executable" DESTINATION "../MacOS/" RENAME ${CPACK_BUNDLE_NAME}
-		PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+	# A native bundle puts the real executable into "Contents/MacOS", which code signing with the hardened runtime
+	# and notarization require. The game finds "Contents/Resources/Content" relative to the executable (see
+	# ContentResolver::InitializePaths()). With the option off, the old layout is kept: the executable lives in
+	# "Contents/Resources" and a shell script in "Contents/MacOS" changes the working directory before starting it.
+	option(NCINE_MACOS_NATIVE_BUNDLE "Put the executable into Contents/MacOS instead of starting it through a script" ON)
+	if(NCINE_MACOS_NATIVE_BUNDLE)
+		set(NCINE_MACOS_BUNDLE_EXECUTABLE ${CPACK_EXECUTABLE_NAME})
+		set(NCINE_MACOS_RUNTIME_DESTINATION "../MacOS")
+	else()
+		set(NCINE_MACOS_BUNDLE_EXECUTABLE ${CPACK_BUNDLE_NAME})
+		set(NCINE_MACOS_RUNTIME_DESTINATION ".")
+		file(RELATIVE_PATH RELPATH_TO_BIN "${CMAKE_INSTALL_PREFIX}/MacOS" "${CMAKE_INSTALL_PREFIX}/Resources")
+		file(WRITE ${CMAKE_BINARY_DIR}/bundle_executable "#!/usr/bin/env sh\ncd \"$(dirname \"$0\")\" \ncd ${RELPATH_TO_BIN} && ./${CPACK_EXECUTABLE_NAME} \"$@\"")
+		install(FILES "${CMAKE_BINARY_DIR}/bundle_executable" DESTINATION "../MacOS/" RENAME ${CPACK_BUNDLE_NAME}
+			PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+	endif()
+
+	# Licence texts travel inside the bundle, the GPL requires the licence to accompany the program
+	install(FILES "${NCINE_ROOT}/LICENSE" DESTINATION "." RENAME "LICENSE.txt")
+	if(EXISTS "${NCINE_ROOT}/Docs/macOS/ThirdPartyNotices.txt")
+		install(FILES "${NCINE_ROOT}/Docs/macOS/ThirdPartyNotices.txt" DESTINATION ".")
+	endif()
 
 	if(EXISTS "${NCINE_SOURCE_DIR}/Icons/1024px.png")
 		add_custom_command(
@@ -228,6 +246,11 @@ if(UNIX AND NOT APPLE)
 	endif()
 	if(NOT NCINE_BUILD_FLATPAK)
 		install(FILES "${NCINE_ROOT}/README.md" DESTINATION ${README_INSTALL_DESTINATION})
+	endif()
+elseif(APPLE AND NOT IOS AND DEFINED NCINE_MACOS_RUNTIME_DESTINATION)
+	install(TARGETS ${NCINE_APP} RUNTIME DESTINATION "${NCINE_MACOS_RUNTIME_DESTINATION}")
+	if(NCINE_DEBUG_SYMBOLS_FILE)
+		install(FILES "${NCINE_DEBUG_SYMBOLS_FILE}" DESTINATION "${NCINE_MACOS_RUNTIME_DESTINATION}")
 	endif()
 else()
 	install(TARGETS ${NCINE_APP} RUNTIME DESTINATION ".")

@@ -580,6 +580,7 @@ list(APPEND HEADERS
 	${NCINE_SOURCE_DIR}/Jazz2/UI/Menu/Tweening.h
 	${NCINE_SOURCE_DIR}/Jazz2/UI/Menu/WidgetSection.h
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/AtomicFile.h
+	${NCINE_SOURCE_DIR}/Jazz2/Utils/GameDataImporter.h
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/JsonAccess.h
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/JsonFile.h
 	${NCINE_SOURCE_DIR}/Jazz2/Utils/ZipArchive.h

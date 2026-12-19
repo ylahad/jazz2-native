@@ -1,0 +1,44 @@
+Jazz² Resurrection for macOS - third-party components
+=====================================================
+
+Jazz² Resurrection is free software licensed under the GNU General Public License v3.0 (see LICENSE.txt).
+Its source code is available at https://github.com/deathkiller/jazz2-native
+
+The original Jazz Jackrabbit 2 game files are not included and are not covered by these licenses. Jazz Jackrabbit is
+a trademark of its respective owner. This project is not affiliated with or endorsed by it.
+
+The macOS build includes or links the components below. Components listed as dynamic frameworks are in
+Contents/Frameworks and can be replaced by the user, as the LGPL requires.
+
+Component              License                  Form in the macOS build   Source
+---------------------  -----------------------  ------------------------  ------------------------------------------
+nCine (parts)          MIT                      compiled in               https://github.com/nCine/nCine
+Corrade (parts)        MIT                      compiled in               https://github.com/mosra/corrade
+Quill (parts)          MIT                      compiled in               https://github.com/odygrd/quill
+jsoncpp                MIT                      compiled in               https://github.com/open-source-parsers/jsoncpp
+Parallel Hashmap       Apache-2.0               compiled in               https://github.com/greg7mdp/parallel-hashmap
+pdqsort                zlib                     compiled in               https://github.com/orlp/pdqsort
+xxHash                 BSD-2-Clause             compiled in               https://github.com/Cyan4973/xxHash
+AngelScript            zlib                     compiled in               https://www.angelcode.com/angelscript/
+ENet                   MIT                      compiled in               https://github.com/lsalzman/enet
+IXWebSocket            BSD-3-Clause             compiled in               https://github.com/machinezone/IXWebSocket
+Dear ImGui             MIT                      compiled in (editor)      https://github.com/ocornut/imgui
+stb_truetype           MIT or public domain     compiled in (editor)      https://github.com/nothings/stb
+Roboto font            SIL OFL 1.1              bundled (editor)          https://github.com/googlefonts/roboto-classic
+metal-cpp              Apache-2.0               compiled in (Metal)       https://developer.apple.com/metal/cpp/
+SDL2                   zlib                     dynamic framework         https://www.libsdl.org/
+GLFW                   zlib                     dynamic framework (GLFW)  https://www.glfw.org/
+GLEW                   BSD-3-Clause / MIT       dynamic framework (GL)    https://glew.sourceforge.net/
+OpenAL Soft            LGPL-2.0-or-later        dynamic framework         https://github.com/kcat/openal-soft
+libopenmpt             BSD-3-Clause             dynamic framework         https://lib.openmpt.org/libopenmpt/
+libmpg123              LGPL-2.1                 dynamic framework         https://www.mpg123.de/
+libvorbis / libogg     BSD-3-Clause             dynamic framework (opt.)  https://github.com/xiph/vorbis
+libwebp                BSD-3-Clause             dynamic framework (opt.)  https://github.com/webmproject/libwebp
+zlib                   zlib                     dynamic framework         https://www.zlib.net/
+libcurl                curl (MIT-style)         system library            https://curl.se/
+
+The full license text of each component is published at the source address above.
+
+RELEASE CHECKLIST (remove this section from shipped builds): MIT, BSD, zlib and Apache-2.0 require the copyright
+notice and license text to accompany binary distributions. Before a public release, append the full license file of
+every component above that is present in the build, taken from the exact version that was built.

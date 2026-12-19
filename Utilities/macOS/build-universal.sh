@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Builds a universal (Apple Silicon + Intel) macOS app bundle and DMG.
+#
+# The engine's CMake accepts one architecture per build, so this script builds the bundle twice through the usual
+# CPack "Bundle" generator, merges every Mach-O file of the two bundles with `lipo`, and packs the result into a DMG.
+#
+# Usage:   Utilities/macOS/build-universal.sh [output-directory]
+# Options (environment variables):
+#   RHI=Metal|OpenGL          Rendering backend (default: Metal)
+#   BACKEND=SDL2|GLFW         Window backend (default: SDL2, Metal requires SDL2)
+#   WITH_VORBIS=ON|OFF        Ogg Vorbis support. Both slices must match, upstream CI builds arm64 without it (default: OFF)
+#   DEPLOYMENT_TARGET=11.0    Oldest supported macOS (default: 11.0)
+#   SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
+#                             If set, the bundle and the DMG are signed, see sign-and-notarize.sh
+#   NOTARY_PROFILE=name       If set together with SIGN_IDENTITY, the DMG is also notarized and stapled
+set -euo pipefail
+
+if [[ "$(uname -s)" != "Darwin" ]]; then
+	echo "This script has to run on macOS (it uses lipo, hdiutil and codesign)." >&2
+	exit 1
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+OUT="$(mkdir -p "${1:-$ROOT/_macos}" && cd "${1:-$ROOT/_macos}" && pwd)"
+RHI="${RHI:-Metal}"
+BACKEND="${BACKEND:-SDL2}"
+WITH_VORBIS="${WITH_VORBIS:-OFF}"
+DEPLOYMENT_TARGET="${DEPLOYMENT_TARGET:-11.0}"
+JOBS="$(sysctl -n hw.ncpu)"
+
+for tool in cmake lipo hdiutil ditto file; do
+	command -v "$tool" >/dev/null || { echo "Missing tool: $tool (install Xcode Command Line Tools and CMake)" >&2; exit 1; }
+done
+
+build_arch() {
+	local arch="$1"
+	local dir="$OUT/build-$arch"
+	echo "==> Building $arch ($BACKEND, $RHI)"
+	cmake -S "$ROOT" -B "$dir" \
+		-D CMAKE_BUILD_TYPE=Release \
+		-D CMAKE_OSX_ARCHITECTURES="$arch" \
+		-D CMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
+		-D NCINE_PREFERRED_BACKEND="$BACKEND" \
+		-D NCINE_PREFERRED_RHI="$RHI" \
+		-D NCINE_WITH_VORBIS="$WITH_VORBIS" \
+		-D NCINE_STRIP_BINARIES=ON \
+		-D NCINE_MACOS_NATIVE_BUNDLE=ON
+	cmake --build "$dir" --parallel "$JOBS"
+	(cd "$dir" && cpack -G Bundle)
+
+	# Copy the bundle out of the DMG CPack made
+	local dmg
+	dmg="$(ls -t "$dir"/*.dmg | head -n 1)"
+	local mount="$OUT/mnt-$arch"
+	mkdir -p "$mount"
+	hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" >/dev/null
+	rm -rf "${OUT:?}/${arch:?}"
+	mkdir -p "$OUT/$arch"
+	ditto "$mount"/*.app "$OUT/$arch/$(basename "$mount"/*.app)"
+	hdiutil detach "$mount" >/dev/null
+	rmdir "$mount"
+}
+
+build_arch arm64
+build_arch x86_64
+
+APP_NAME="$(basename "$OUT"/arm64/*.app)"
+ARM_APP="$OUT/arm64/$APP_NAME"
+X86_APP="$OUT/x86_64/$APP_NAME"
+UNI_APP="$OUT/universal/$APP_NAME"
+
+echo "==> Merging into a universal bundle"
+rm -rf "${OUT:?}/universal"
+mkdir -p "$OUT/universal"
+ditto "$ARM_APP" "$UNI_APP"
+
+merged=0
+while IFS= read -r -d '' armFile; do
+	rel="${armFile#"$ARM_APP"/}"
+	x86File="$X86_APP/$rel"
+	if [[ -f "$x86File" && ! -L "$armFile" && "$(file -b "$armFile")" == *Mach-O* ]]; then
+		lipo -create "$armFile" "$x86File" -output "$UNI_APP/$rel"
+		merged=$((merged + 1))
+	fi
+done < <(find "$ARM_APP" -type f -print0)
+
+# Files only the Intel build has (e.g. a framework the arm64 build doesn't link) are copied as they are
+while IFS= read -r -d '' x86File; do
+	rel="${x86File#"$X86_APP"/}"
+	if [[ ! -e "$UNI_APP/$rel" ]]; then
+		mkdir -p "$(dirname "$UNI_APP/$rel")"
+		cp -a "$x86File" "$UNI_APP/$rel"
+		echo "    x86_64 only: $rel"
+	fi
+done < <(find "$X86_APP" -type f -print0)
+
+echo "    $merged Mach-O files merged"
+EXE="$UNI_APP/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$UNI_APP/Contents/Info.plist")"
+echo "    Executable: $(lipo -archs "$EXE")"
+
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+	"$SCRIPT_DIR/sign-and-notarize.sh" app "$UNI_APP"
+fi
+
+echo "==> Creating DMG"
+DMG="$OUT/Jazz2-macOS-universal.dmg"
+STAGE="$OUT/dmg-stage"
+rm -rf "$STAGE" "$DMG"
+mkdir -p "$STAGE"
+ditto "$UNI_APP" "$STAGE/$APP_NAME"
+ln -s /Applications "$STAGE/Applications"
+cp "$ROOT/Docs/macOS/README.md" "$STAGE/Read Me.md" 2>/dev/null || true
+hdiutil create -volname "${APP_NAME%.app}" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+rm -rf "$STAGE"
+
+if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+	"$SCRIPT_DIR/sign-and-notarize.sh" dmg "$DMG"
+fi
+
+echo "==> Done: $DMG"

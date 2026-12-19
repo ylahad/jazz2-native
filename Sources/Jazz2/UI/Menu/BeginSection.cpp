@@ -17,6 +17,11 @@
 #if defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_EMSCRIPTEN)
 #	include "ImportSection.h"
 #endif
+#if !defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_APPLE) && !defined(DEATH_TARGET_IOS)
+#	include "SimpleMessageSection.h"
+#	include "../../Utils/GameDataImporter.h"
+#	include "../../../nCine/Backends/MacOS/MacOSDialogs.h"
+#endif
 
 #include "../../../nCine/Application.h"
 
@@ -96,6 +101,13 @@ namespace Jazz2::UI::Menu
 
 		// TRANSLATORS: Menu item in main menu
 		_items.emplace_back(Item::PlaySingleplayer, _("Play Story"));
+
+#	if defined(DEATH_TARGET_APPLE) && !defined(DEATH_TARGET_IOS)
+		if (!_isPlayable) {
+			// TRANSLATORS: Menu item in main menu (macOS only), shown while the original game files are missing
+			_items.emplace_back(Item::ImportGameFiles, _("Import Game Files"));
+		}
+#	endif
 
 #	if defined(WITH_MULTIPLAYER)
 		if (_isPlayable) {
@@ -450,6 +462,12 @@ namespace Jazz2::UI::Menu
 				}
 				break;
 #endif
+#if !defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_APPLE) && !defined(DEATH_TARGET_IOS)
+			case Item::ImportGameFiles:
+				_root->PlaySfx("MenuSelect"_s, 0.6f);
+				ImportGameFiles();
+				break;
+#endif
 #if defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_EMSCRIPTEN)
 			case Item::Import:
 				_root->PlaySfx("MenuSelect"_s, 0.6f);
@@ -504,4 +522,49 @@ namespace Jazz2::UI::Menu
 		}
 #endif
 	}
+#if !defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_APPLE) && !defined(DEATH_TARGET_IOS)
+	void BeginSection::ImportGameFiles()
+	{
+		using Jazz2::Utils::GameDataImporter;
+
+		// TRANSLATORS: Title and button of the folder picker on macOS
+		String selectedPath = nCine::Backends::MacOSDialogs::PickFolder(
+			_("Choose the folder of your original Jazz Jackrabbit 2 installation (it contains Anims.j2a)"), _("Import"));
+		if (selectedPath.empty()) {
+			return;
+		}
+
+		auto& resolver = ContentResolver::Get();
+		String sourcePath = fs::GetAbsolutePath(resolver.GetSourcePath());
+		if (sourcePath.empty()) {
+			sourcePath = resolver.GetSourcePath();
+		}
+
+		auto result = GameDataImporter::Import(selectedPath, sourcePath);
+		switch (result.Code) {
+			case GameDataImporter::Status::Success: {
+				LOGI("Imported {} files ({} levels, {} episodes) from \"{}\"", result.FilesCopied, result.LevelsFound, result.EpisodesFound, selectedPath);
+				if (nCine::Backends::MacOSDialogs::RelaunchApplication()) {
+					// The files are converted on the next start, which the new instance does right away
+					theApplication().Quit();
+				} else {
+					_root->SwitchToSection<SimpleMessageSection>(_f("\f[c:#4a704a]Game files imported!\f[/c]\n\n\n{} files, {} levels and {} episodes were copied.\nPlease restart the game to convert them.",
+						result.FilesCopied, result.LevelsFound, result.EpisodesFound), true);
+				}
+				break;
+			}
+			case GameDataImporter::Status::NotFound:
+				_root->SwitchToSection<SimpleMessageSection>(_("\f[c:#704a4a]No game files found!\f[/c]\n\n\nThe selected folder doesn't contain \f[c:#707070]Anims.j2a\f[/c].\nChoose the folder where Jazz Jackrabbit 2 is installed,\nfor example the GOG installation or the game disc."), true);
+				break;
+			case GameDataImporter::Status::SameDirectory:
+				_root->SwitchToSection<SimpleMessageSection>(_("\f[c:#704a4a]Cannot import from this folder!\f[/c]\n\n\nThe selected folder is where the game already\nlooks for its files. Choose the original installation instead."), true);
+				break;
+			default:
+				LOGE("Cannot import game files from \"{}\", copying \"{}\" failed", selectedPath, result.FailedFile);
+				_root->SwitchToSection<SimpleMessageSection>(_f("\f[c:#704a4a]Cannot copy the game files!\f[/c]\n\n\nCopying \f[c:#707070]{}\f[/c] failed.\nCheck that there is enough free disk space and try it again.",
+					result.FailedFile), true);
+				break;
+		}
+	}
+#endif
 }

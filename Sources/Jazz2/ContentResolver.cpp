@@ -579,6 +579,26 @@ namespace Jazz2
 		_sourcePath = fs::CombinePath({ home, "Documents"_s, "Source/"_s });
 		_cachePath = fs::CombinePath({ home, "Library/Caches"_s, "Cache/"_s });
 #elif defined(DEATH_TARGET_APPLE)
+		// Find "Content" from the executable instead of the working directory, so the real binary can live in
+		// "Contents/MacOS" (needed for code signing and notarization) and the app still works when it's started
+		// from Finder, the Dock or a terminal. Older bundles kept the binary next to "Content" in
+		// "Contents/Resources" and started it through a shell script that changed the working directory; that
+		// layout is still found. Without a bundle (e.g. running from the build directory), "Content" next to the
+		// executable is used, and the relative path is the last resort.
+		{
+			String executablePath = fs::GetExecutablePath();
+			StringView executableDir = fs::GetDirectoryName(executablePath);
+			String bundleContentPath = fs::CombinePath({ executableDir, "../Resources/Content/"_s });
+			String localContentPath = fs::CombinePath(executableDir, "Content/"_s);
+			if (!executableDir.empty() && fs::DirectoryExists(bundleContentPath)) {
+				_contentPath = Death::move(bundleContentPath);
+			} else if (!executableDir.empty() && fs::DirectoryExists(localContentPath)) {
+				_contentPath = Death::move(localContentPath);
+			} else {
+				_contentPath = "Content/"_s;
+			}
+		}
+
 		// Returns local application data directory on Apple
 		const String& appData = fs::GetSavePath("Jazz² Resurrection"_s);
 		_sourcePath = fs::CombinePath(appData, "Source/"_s);

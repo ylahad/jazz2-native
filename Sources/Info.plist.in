@@ -18,7 +18,7 @@
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
-	<string>@CPACK_BUNDLE_NAME@</string>
+	<string>@NCINE_MACOS_BUNDLE_EXECUTABLE@</string>
 	<key>CFBundleIconFile</key>
 	<string>@CPACK_BUNDLE_NAME@.icns</string>
 	<key>CFBundleIdentifier</key>
@@ -34,7 +34,7 @@
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string></string>
+	<string>@NCINE_VERSION@</string>
 	<key>CSResourcesFileMapped</key>
 	<true/>
 	<key>LSApplicationCategoryType</key>
@@ -42,6 +42,12 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2016-@NCINE_BUILD_YEAR@ @CPACK_PACKAGE_VENDOR@</string>
 	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>LSMinimumSystemVersion</key>
+	<string>@CMAKE_OSX_DEPLOYMENT_TARGET@</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Finds multiplayer games hosted by other players on your local network.</string>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 </dict>
 </plist>

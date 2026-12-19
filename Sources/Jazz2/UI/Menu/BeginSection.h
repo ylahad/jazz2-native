@@ -36,6 +36,9 @@ namespace Jazz2::UI::Menu
 #if defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_EMSCRIPTEN)
 			Import,
 #endif
+#if !defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_APPLE) && !defined(DEATH_TARGET_IOS)
+			ImportGameFiles,
+#endif
 #if defined(WITH_EDITOR)
 			LevelEditor,
 #endif
@@ -73,6 +76,10 @@ namespace Jazz2::UI::Menu
 #endif
 
 		void ExecuteSelected();
+#if !defined(SHAREWARE_DEMO_ONLY) && defined(DEATH_TARGET_APPLE) && !defined(DEATH_TARGET_IOS)
+		/** @brief Lets the player pick the original game directory, copies it into `Source` and restarts the game */
+		void ImportGameFiles();
+#endif
 		void OnAfterTransition();
 	};
 }
