@@ -7,7 +7,7 @@ example from GOG or the original CD.
 
 ## Requirements
 
-- macOS 11 Big Sur or newer
+- macOS 12.6 Monterey or newer
 - Apple Silicon or Intel Mac (one universal app runs on both)
 - Free disk space for a copy of the game files and the converted cache
 

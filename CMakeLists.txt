@@ -25,10 +25,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 # Oldest macOS the build runs on. It has to be set before project(), otherwise the compiler targets the SDK of
-# the build machine and the app refuses to start on older systems. macOS 11 is the first release on Apple Silicon,
-# so one value covers both architectures of a universal binary. Override with -DCMAKE_OSX_DEPLOYMENT_TARGET=...
+# the build machine and the app refuses to start on older systems. 12.6 is what the prebuilt frameworks from
+# jazz2-libraries are built for (the linker warns about each one below that), so the app can't run on anything
+# older anyway. Override with -DCMAKE_OSX_DEPLOYMENT_TARGET=... when building the dependencies yourself.
 if(CMAKE_HOST_APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS" AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
-	set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+	set(CMAKE_OSX_DEPLOYMENT_TARGET "12.6" CACHE STRING "Minimum macOS version")
 endif()
 
 # Project metadata

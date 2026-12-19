@@ -9,7 +9,7 @@
 #   RHI=Metal|OpenGL          Rendering backend (default: Metal)
 #   BACKEND=SDL2|GLFW         Window backend (default: SDL2, Metal requires SDL2)
 #   WITH_VORBIS=ON|OFF        Ogg Vorbis support. Both slices must match, upstream CI builds arm64 without it (default: OFF)
-#   DEPLOYMENT_TARGET=11.0    Oldest supported macOS (default: 11.0)
+#   DEPLOYMENT_TARGET=12.6    Oldest supported macOS (default: 12.6, what the prebuilt frameworks require)
 #   SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"
 #                             If set, the bundle and the DMG are signed, see sign-and-notarize.sh
 #   NOTARY_PROFILE=name       If set together with SIGN_IDENTITY, the DMG is also notarized and stapled
@@ -26,7 +26,7 @@ OUT="$(mkdir -p "${1:-$ROOT/_macos}" && cd "${1:-$ROOT/_macos}" && pwd)"
 RHI="${RHI:-Metal}"
 BACKEND="${BACKEND:-SDL2}"
 WITH_VORBIS="${WITH_VORBIS:-OFF}"
-DEPLOYMENT_TARGET="${DEPLOYMENT_TARGET:-11.0}"
+DEPLOYMENT_TARGET="${DEPLOYMENT_TARGET:-12.6}"
 JOBS="$(sysctl -n hw.ncpu)"
 
 for tool in cmake lipo hdiutil ditto file; do
@@ -49,17 +49,17 @@ build_arch() {
 	cmake --build "$dir" --parallel "$JOBS"
 	(cd "$dir" && cpack -G Bundle)
 
-	# Copy the bundle out of the DMG CPack made
-	local dmg
-	dmg="$(ls -t "$dir"/*.dmg | head -n 1)"
-	local mount="$OUT/mnt-$arch"
-	mkdir -p "$mount"
-	hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" >/dev/null
+	# Take the bundle CPack staged before packing it into its DMG. Mounting that DMG isn't reliable on build
+	# machines (hdiutil cancels the attach there), and the staged copy is the very same bundle.
+	local app
+	app="$(find "$dir/_CPack_Packages" -maxdepth 5 -type d -name '*.app' -print -quit)"
+	if [[ -z "$app" ]]; then
+		echo "CPack didn't stage an app bundle in $dir/_CPack_Packages" >&2
+		exit 1
+	fi
 	rm -rf "${OUT:?}/${arch:?}"
 	mkdir -p "$OUT/$arch"
-	ditto "$mount"/*.app "$OUT/$arch/$(basename "$mount"/*.app)"
-	hdiutil detach "$mount" >/dev/null
-	rmdir "$mount"
+	ditto "$app" "$OUT/$arch/$(basename "$app")"
 }
 
 build_arch arm64
