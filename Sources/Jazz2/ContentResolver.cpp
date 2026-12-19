@@ -199,7 +199,8 @@ namespace Jazz2
 
 	StringView ContentResolver::GetContentPath() const
 	{
-#if defined(DEATH_TARGET_UNIX) || defined(DEATH_TARGET_IOS) || defined(DEATH_TARGET_WINDOWS_RT)
+#if defined(DEATH_TARGET_UNIX) || defined(DEATH_TARGET_APPLE) || defined(DEATH_TARGET_WINDOWS_RT)
+		// macOS resolves it from the executable in InitializePaths(), see there
 		return _contentPath;
 #elif defined(DEATH_TARGET_ANDROID)
 		return "assets:/"_s;

@@ -913,7 +913,7 @@ namespace Jazz2
 		/** @brief Drops the cached fonts whose atlas baked the palette, leaving the palette-indexed ones alone */
 		void DropBakedFonts();
 
-#if defined(DEATH_TARGET_UNIX) || defined(DEATH_TARGET_IOS) || defined(DEATH_TARGET_WINDOWS_RT) || defined(DEATH_TARGET_PS2) || \
+#if defined(DEATH_TARGET_UNIX) || defined(DEATH_TARGET_APPLE) || defined(DEATH_TARGET_WINDOWS_RT) || defined(DEATH_TARGET_PS2) || \
 		defined(DEATH_TARGET_GAMECUBE)
 		String _contentPath;
 #endif
