@@ -7,9 +7,11 @@ file). Its complete source code is available at https://github.com/deathkiller/j
 The original Jazz Jackrabbit 2 game files are not included and are not covered by any licence below. Jazz
 Jackrabbit is a trademark of its respective owner. This project is not affiliated with or endorsed by it.
 
-The components below are included in the app or used to build it. Where no copyright line is given, the copyright
-notice is in the component's own licence file, which the build copies into the "Licenses" folder next to this file
-from the exact version that was built. libcurl is used from macOS itself and isn't included.
+The components below are included in the app or used to build it. The licence files of LZ4 and libopenmpt, which
+are compiled from source, are copied into the "Licenses" folder next to this file from the exact versions built.
+OpenAL Soft and libmpg123 are covered by the LGPL texts at the end of this file; their copyright notices are at the
+source addresses given. Where another entry has no copyright line, see its source address. libcurl is used from
+macOS itself and isn't included.
 
 Frameworks in Contents/Frameworks can be replaced with other builds of the same library, as the LGPL requires.
 Write to the address of the source repository above for the source code of the LGPL components as they were built.
@@ -37,8 +39,8 @@ SDL2                               Zlib               framework in Contents/Fram
 OpenAL Soft                        LGPL-2.0-or-later  framework in Contents/Frameworks
 libmpg123                          LGPL-2.1-only      framework in Contents/Frameworks
 zlib                               Zlib               framework in Contents/Frameworks
-GLFW                               see licence file   framework in Contents/Frameworks, GLFW builds only
-GLEW                               see licence file   framework in Contents/Frameworks, OpenGL builds only
+GLFW                               see source         only in GLFW builds
+GLEW                               see source         only in OpenGL builds
 libvorbis and libogg               BSD-3-Clause       only in builds that enable it
 libwebp                            BSD-3-Clause       only in builds that enable it
 Dear ImGui                         MIT                only in builds that enable it (level editor)
@@ -356,6 +358,8 @@ https://www.libsdl.org/
 Licence: Zlib
 Used: framework in Contents/Frameworks
 
+Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>
+
 zlib License
 
 This software is provided 'as-is', without any express or implied warranty.  In no event will the authors be held liable for any damages arising from the use of this software.
@@ -390,6 +394,8 @@ https://www.zlib.net/
 Licence: Zlib
 Used: framework in Contents/Frameworks
 
+(C) 1995-2026 Jean-loup Gailly and Mark Adler
+
 zlib License
 
 This software is provided 'as-is', without any express or implied warranty.  In no event will the authors be held liable for any damages arising from the use of this software.
@@ -406,17 +412,17 @@ Permission is granted to anyone to use this software for any purpose, including 
 GLFW
 https://www.glfw.org/
 Licence: see the licence file in Licenses/
-Used: framework in Contents/Frameworks, GLFW builds only
+Used: only in GLFW builds
 
-The licence is in the component's own licence file in the Licenses folder.
+Not used by the standard macOS build (SDL2 with Metal). Its licence is at the source address above.
 
 ======================================================================================================================
 GLEW
 https://glew.sourceforge.net/
 Licence: see the licence file in Licenses/
-Used: framework in Contents/Frameworks, OpenGL builds only
+Used: only in OpenGL builds
 
-The licence is in the component's own licence file in the Licenses folder.
+Not used by the standard macOS build (SDL2 with Metal). Its licence is at the source address above.
 
 ======================================================================================================================
 libvorbis and libogg

@@ -46,12 +46,12 @@ COMPONENTS = [
 	("LZ4 1.10.0", "https://github.com/lz4/lz4", "BSD-2-Clause", None, None, APP),
 	("libopenmpt 0.7.1", "https://lib.openmpt.org/libopenmpt/", "BSD-3-Clause", None, None, APP),
 	("metal-cpp", "https://developer.apple.com/metal/cpp/", "Apache-2.0", None, None, APP + " (Metal builds)"),
-	("SDL2", "https://www.libsdl.org/", "Zlib", None, None, FRAMEWORK),
+	("SDL2", "https://www.libsdl.org/", "Zlib", "Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>", None, FRAMEWORK),
 	("OpenAL Soft", "https://github.com/kcat/openal-soft", "LGPL-2.0-or-later", None, None, FRAMEWORK),
 	("libmpg123", "https://www.mpg123.de/", "LGPL-2.1-only", None, None, FRAMEWORK),
-	("zlib", "https://www.zlib.net/", "Zlib", None, None, FRAMEWORK),
-	("GLFW", "https://www.glfw.org/", None, None, None, FRAMEWORK + ", GLFW builds only"),
-	("GLEW", "https://glew.sourceforge.net/", None, None, None, FRAMEWORK + ", OpenGL builds only"),
+	("zlib", "https://www.zlib.net/", "Zlib", "(C) 1995-2026 Jean-loup Gailly and Mark Adler", None, FRAMEWORK),
+	("GLFW", "https://www.glfw.org/", None, None, None, "only in GLFW builds"),
+	("GLEW", "https://glew.sourceforge.net/", None, None, None, "only in OpenGL builds"),
 	("libvorbis and libogg", "https://github.com/xiph/vorbis", "BSD-3-Clause", None, None, OPTIONAL),
 	("libwebp", "https://github.com/webmproject/libwebp", "BSD-3-Clause", None, None, OPTIONAL),
 	("Dear ImGui", "https://github.com/ocornut/imgui", "MIT", None, None, OPTIONAL + " (level editor)"),
@@ -74,9 +74,11 @@ file). Its complete source code is available at https://github.com/deathkiller/j
 The original Jazz Jackrabbit 2 game files are not included and are not covered by any licence below. Jazz
 Jackrabbit is a trademark of its respective owner. This project is not affiliated with or endorsed by it.
 
-The components below are included in the app or used to build it. Where no copyright line is given, the copyright
-notice is in the component's own licence file, which the build copies into the "Licenses" folder next to this file
-from the exact version that was built. libcurl is used from macOS itself and isn't included.
+The components below are included in the app or used to build it. The licence files of LZ4 and libopenmpt, which
+are compiled from source, are copied into the "Licenses" folder next to this file from the exact versions built.
+OpenAL Soft and libmpg123 are covered by the LGPL texts at the end of this file; their copyright notices are at the
+source addresses given. Where another entry has no copyright line, see its source address. libcurl is used from
+macOS itself and isn't included.
 
 Frameworks in Contents/Frameworks can be replaced with other builds of the same library, as the LGPL requires.
 Write to the address of the source repository above for the source code of the LGPL components as they were built.
@@ -108,7 +110,7 @@ def main():
 	out.append("Summary\n-------\n")
 	width = max(len(c[0]) for c in COMPONENTS)
 	for name, url, spdx, _, _, used in COMPONENTS:
-		out.append(f"{name.ljust(width)}  {(spdx or 'see licence file').ljust(17)}  {used}")
+		out.append(f"{name.ljust(width)}  {(spdx or 'see source').ljust(17)}  {used}")
 	out.append("")
 
 	long_used = []
@@ -118,7 +120,7 @@ def main():
 		if local:
 			out.append(read(os.path.join(ROOT, local)))
 		elif spdx is None:
-			out.append("The licence is in the component's own licence file in the Licenses folder.")
+			out.append("Not used by the standard macOS build (SDL2 with Metal). Its licence is at the source address above.")
 		elif spdx in LONG_LICENSES:
 			out.append((copyright + "\n\n" if copyright else "") +
 				f"Licensed under {spdx}, the full text is at the end of this file.")
