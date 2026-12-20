@@ -71,6 +71,21 @@ $p.PriorityClass = 'High'
   it saves after every scenario, not at the end — so a runner there waits for the file to stop growing and
   then kills the process.
 
+### This engine on macOS
+
+`Tools/run-probe-macos.sh` does the steps above on a Mac: it builds a Debug app with the probe, puts `_pt.j2l` and a
+comment-only `_pt.j2as` into the game's `Source` directory (so the blanked script is what gets converted), removes
+`Cache/Source.idx` so the cache is rebuilt with the level in it, runs the scenarios and, if PowerShell is installed
+(`brew install powershell`), extracts the trace and compares it with the committed 60 FPS set using `-Baseline`.
+
+```bash
+Sources/Jazz2/Tests/Tools/run-probe-macos.sh --fps 120 --filter "g_,a_"
+```
+
+It needs the original game files already imported into the game; they stay on the Mac. `--fps 120` is the refresh
+rate of ProMotion displays, which is what a MacBook Pro runs the game at with V-Sync on. The two files it adds to
+`Source` are removed again when it ends; the rebuilt cache keeps the converted level, which is harmless.
+
 ### Measuring only some of the scenarios
 
 A full sweep is about **80 minutes on each side**, so most runs should not be one. Comparisons join on the

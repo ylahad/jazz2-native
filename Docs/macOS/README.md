@@ -138,5 +138,7 @@ SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=jazz
 ## License
 
 The game is free software under the GNU General Public License v3, see `LICENSE.txt` in the app bundle
-(`Contents/Resources`). Third-party components and their licenses are listed in `ThirdPartyNotices.txt` next to it.
+(`Contents/Resources`). Third-party components and their licenses are listed in `ThirdPartyNotices.txt` next to it,
+and the license files of the bundled libraries, from the versions that were built, are in the `Licenses` folder.
+After changing dependencies, regenerate the notices with `Utilities/macOS/generate-third-party-notices.py`.
 The source code of every release has to be published together with it.

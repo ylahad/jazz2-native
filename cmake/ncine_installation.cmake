@@ -84,6 +84,38 @@ elseif(APPLE)
 		install(FILES "${NCINE_ROOT}/Docs/macOS/ThirdPartyNotices.txt" DESTINATION ".")
 	endif()
 
+	# Licence files of the downloaded dependencies, from the exact versions being built. ThirdPartyNotices.txt refers
+	# to these for every component whose copyright line isn't recorded in this repository.
+	set(_licenseRoots "${NCINE_LIBS}")
+	if(DEFINED lz4git_SOURCE_DIR)
+		list(APPEND _licenseRoots "${lz4git_SOURCE_DIR}")
+	endif()
+	if(DEFINED libopenmptgit_SOURCE_DIR)
+		list(APPEND _licenseRoots "${libopenmptgit_SOURCE_DIR}")
+	endif()
+	set(_licenseCount 0)
+	foreach(_root IN LISTS _licenseRoots)
+		if(NOT IS_DIRECTORY "${_root}")
+			continue()
+		endif()
+		file(GLOB_RECURSE _licenseFiles LIST_DIRECTORIES false
+			"${_root}/LICENSE*" "${_root}/LICENCE*" "${_root}/COPYING*" "${_root}/COPYRIGHT*"
+			"${_root}/License*" "${_root}/Copying*" "${_root}/license*")
+		get_filename_component(_rootName "${_root}" NAME)
+		foreach(_file IN LISTS _licenseFiles)
+			# Source files such as "license.h" aren't licences
+			if(_file MATCHES "\\.(h|hpp|c|cpp|cmake|in|py|sh)$")
+				continue()
+			endif()
+			file(RELATIVE_PATH _relative "${_root}" "${_file}")
+			string(REGEX REPLACE "[/ ]" "_" _name "${_rootName}_${_relative}")
+			string(REGEX REPLACE "\\.(txt|md)$" "" _name "${_name}")
+			install(FILES "${_file}" DESTINATION "Licenses" RENAME "${_name}.txt")
+			math(EXPR _licenseCount "${_licenseCount} + 1")
+		endforeach()
+	endforeach()
+	message(STATUS "Licence files of downloaded dependencies installed into the bundle: ${_licenseCount}")
+
 	if(EXISTS "${NCINE_SOURCE_DIR}/Icons/1024px.png")
 		add_custom_command(
 			OUTPUT "${CMAKE_BINARY_DIR}/${CPACK_EXECUTABLE_NAME}.iconset"
